@@ -1,0 +1,8 @@
+<Solution>
+  <Project Path="ClaimDocument/src/Application/Application.csproj" />
+  <Project Path="ClaimDocument/src/Domain/Domain.csproj" />
+  <Project Path="ClaimDocument/src/Infrastructure/Infrastructure.csproj" />
+  <Project Path="ClaimDocument/src/Web/Web.csproj" />
+  <Project Path="ClaimDocument/tests/Domain.UnitTests/Domain.UnitTests.csproj" />
+  <Project Path="WebUI/WebUI.csproj" />
+</Solution>

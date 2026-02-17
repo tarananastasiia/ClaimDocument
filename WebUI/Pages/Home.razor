@@ -1,0 +1,110 @@
+﻿@page "/claims"
+@page "/"
+@using ClaimDocument.Application.Claims.DTOs
+@using ClaimDocument.Application.Common.Security
+@using WebUI.Services
+@using Microsoft.FluentUI.AspNetCore.Components
+@inject ClaimService ClaimService
+@inject NavigationManager Navigation
+@attribute [Authorize]
+
+<div class="p-6 space-y-6">
+
+    <h1 class="text-2xl font-semibold">Claims</h1>
+
+    @if (isLoading)
+    {
+        <div class="text-gray-500">Loading...</div>
+    }
+    else if (!claims.Any())
+    {
+        <div class="text-gray-500">No claims found.</div>
+    }
+    else
+    {
+        <FluentDataGrid TGridItem="ClaimDto"
+                        Items="@claims.AsQueryable()"
+                        Class="w-full">
+
+            <PropertyColumn Property="@(c => c.Number)" Title="Number" />
+            <PropertyColumn Property="@(c => c.Description)" Title="Description" />
+            <PropertyColumn Property="@(c => c.Amount)" Title="Amount" Format="C" />
+            <PropertyColumn Property="@(c => c.Status)" Title="Status" />
+
+            <TemplateColumn Title="Details">
+                <FluentButton Appearance="Appearance.Accent"
+                              OnClick="@(() => Navigation.NavigateTo($"/claims/{context.Id}"))">
+                    Details
+                </FluentButton>
+            </TemplateColumn>
+
+        </FluentDataGrid>
+
+        <div class="flex items-center gap-4 mt-4">
+
+            <FluentButton Appearance="Appearance.Neutral"
+                          Disabled="@(!HasPrevious)"
+                          OnClick="PreviousPage">
+                Previous
+            </FluentButton>
+
+            <span class="text-gray-600">
+                Page @pageNumber of @totalPages
+            </span>
+
+            <FluentButton Appearance="Appearance.Neutral"
+                          Disabled="@(!HasNext)"
+                          OnClick="NextPage">
+                Next
+            </FluentButton>
+
+        </div>
+    }
+
+</div>
+
+@code {
+    private List<ClaimDto> claims = new();
+    private bool isLoading = true;
+
+    private int pageNumber = 1;
+    private int pageSize = 5;
+    private int totalPages;
+
+    private bool HasPrevious => pageNumber > 1;
+    private bool HasNext => pageNumber < totalPages;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadClaims();
+    }
+
+    private async Task LoadClaims()
+    {
+        isLoading = true;
+
+        var result = await ClaimService.GetClaimsAsync(pageNumber, pageSize);
+
+        claims = result.Value.Items.ToList();
+        totalPages = result.Value.TotalPages;
+
+        isLoading = false;
+        StateHasChanged();
+    }
+
+    private async Task NextPage()
+    {
+        if (!HasNext) return;
+
+        pageNumber++;
+        await LoadClaims();
+    }
+
+    private async Task PreviousPage()
+    {
+        if (!HasPrevious) return;
+
+        pageNumber--;
+        await LoadClaims();
+    }
+}

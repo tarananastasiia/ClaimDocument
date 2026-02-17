@@ -1,0 +1,87 @@
+﻿@page "/claims/create"
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Components.Forms
+@using WebUI.Services
+@inject ClaimService ClaimService
+@inject NavigationManager Navigation
+
+<h3>Create Claim</h3>
+
+<EditForm Model="_model" OnValidSubmit="HandleSubmit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="mb-3">
+        <label>Claim Number</label>
+        <InputText class="form-control" @bind-Value="_model.Number" />
+    </div>
+
+    <div class="mb-3">
+        <label>Description</label>
+        <InputTextArea class="form-control" @bind-Value="_model.Description" />
+    </div>
+
+    <div class="mb-3">
+        <label>Amount</label>
+        <InputNumber class="form-control" @bind-Value="_model.Amount" />
+    </div>
+
+    <div class="mb-3">
+        <label>Upload Document</label>
+        <InputFile OnChange="HandleFileSelected" class="form-control" />
+    </div>
+
+    <button class="btn btn-primary" disabled="@_isLoading">
+        @(_isLoading ? "Creating..." : "Create")
+    </button>
+
+    @if (!string.IsNullOrEmpty(_error))
+    {
+        <div class="alert alert-danger mt-3">@_error</div>
+    }
+</EditForm>
+
+@code {
+    private CreateClaimRequest _model = new();
+    private IBrowserFile? _file;
+    private bool _isLoading;
+    private string? _error;
+
+    private void HandleFileSelected(InputFileChangeEventArgs e)
+    {
+        _file = e.File;
+    }
+
+    private async Task HandleSubmit()
+    {
+        _isLoading = true;
+        _error = null;
+
+        try
+        {
+            var result = await ClaimService.CreateClaim(_model, _file);
+
+            if (result is not null)
+            {
+                Navigation.NavigateTo($"/claims/{result}");
+                return;
+            }
+
+            _error = "Failed to create claim";
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+
+        _isLoading = false;
+    }
+
+    public class CreateClaimRequest
+    {
+        [Required]
+        public string Number { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public decimal Amount { get; set; }
+    }
+}

@@ -1,0 +1,47 @@
+﻿@inherits LayoutComponentBase
+@using Microsoft.AspNetCore.Components.Authorization
+@using WebUI.Services
+@inject WebUI.Services.AuthService Auth
+@inject NavigationManager Navigation
+@inject AuthenticationStateProvider AuthStateProvider
+
+<div class="page">
+    <div class="sidebar">
+        <NavMenu />
+    </div>
+
+    <main>
+        <div class="top-row px-4">
+            <AuthorizeView>
+                <Authorized>
+                    <button class="btn btn-sm btn-outline-danger" @onclick="DoLogout">
+                        Logout
+                    </button>
+                </Authorized>
+
+                <NotAuthorized>
+                    <a href="/login" class="me-3">Login</a>
+                    <a href="/register">Register</a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+
+        <article class="content px-4">
+            @Body
+        </article>
+    </main>
+</div>
+
+@code {
+    private async Task DoLogout()
+    {
+        await Auth.Logout();
+
+        if (AuthStateProvider is CustomAuthStateProvider provider)
+        {
+            provider.MarkUserAsLoggedOut();
+        }
+
+        Navigation.NavigateTo("/login", true);
+    }
+}

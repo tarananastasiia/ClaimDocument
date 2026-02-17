@@ -1,0 +1,141 @@
+﻿@page "/claims/{Id:int}"
+@using ClaimDocument.Application.Claims.DTOs
+@using WebUI.Services
+@inject ClaimService ClaimService
+@inject NavigationManager Navigation
+@inject IConfiguration Configuration
+
+<PageTitle>Claim Details</PageTitle>
+
+<div class="min-h-screen flex items-center justify-center bg-gray-50 px-4">
+
+    <FluentCard Class="w-full max-w-xl p-8 rounded-2xl shadow-xl">
+
+        <FluentText Typo="Typography.H3" Class="mb-6 text-center">
+            Claim Details
+        </FluentText>
+
+        @if (isLoading)
+        {
+            <div class="flex justify-center py-6">
+                <FluentProgressRing />
+            </div>
+        }
+        else if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div class="bg-red-100 text-red-700 p-3 rounded-lg text-sm mb-4">
+                @errorMessage
+            </div>
+        }
+        else if (claim == null)
+        {
+            <div class="bg-yellow-100 text-yellow-700 p-3 rounded-lg text-sm mb-4">
+                Claim not found.
+            </div>
+        }
+        else
+        {
+            <div class="space-y-5">
+
+                <div class="text-center">
+                    <FluentBadge Appearance="Appearance.Accent">
+                        Claim #@claim.Number
+                    </FluentBadge>
+                </div>
+
+                <div class="space-y-3 text-sm">
+
+                    <div>
+                        <div class="text-gray-500">Description</div>
+                        <div class="font-medium">@claim.Description</div>
+                    </div>
+
+                    <div>
+                        <div class="text-gray-500">Amount</div>
+                        <div class="font-medium">
+                            @claim.Amount.ToString("C")
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="text-gray-500">Status</div>
+                        <div>
+                            <FluentBadge Appearance="Appearance.Neutral">
+                                @claim.Status
+                            </FluentBadge>
+                        </div>
+                    </div>
+
+                </div>
+
+                @if (claim.Attachments?.Any() == true)
+                {
+                    <div>
+                        <FluentText Typo="Typography.H5" Class="mb-2">
+                            Attachments
+                        </FluentText>
+
+                        <div class="flex flex-col gap-2">
+                            @foreach (var file in claim.Attachments)
+                            {
+                                <FluentAnchor Href="@($"{ApiBaseUrl}/{file.DocumentPath}")"
+                                              Target="_blank"
+                                              Class="w-full inline-block">
+                                    <FluentButton Appearance="Appearance.Accent"
+                                                  Class="w-full">
+                                        @file.DocumentName
+                                    </FluentButton>
+                                </FluentAnchor>
+
+                            }
+                        </div>
+                    </div>
+                }
+
+                <div class="pt-4">
+                    <FluentButton Appearance="Appearance.Outline"
+                                  Class="w-full"
+                                  OnClick="GoBack">
+                        Back to Claims
+                    </FluentButton>
+                </div>
+
+            </div>
+        }
+
+    </FluentCard>
+</div>
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private ClaimDto? claim;
+    private bool isLoading = true;
+    private string? errorMessage;
+
+    private string ApiBaseUrl => Configuration["ApiBaseUrl"]!;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        try
+        {
+            claim = await ClaimService.GetClaimAsync(Id);
+
+            if (claim == null)
+                errorMessage = "Unable to load claim.";
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+
+        isLoading = false;
+    }
+
+    private void GoBack()
+    {
+        Navigation.NavigateTo("/claims");
+    }
+}
+
